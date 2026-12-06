@@ -200,11 +200,22 @@ export default function Evaluasi() {
     }
   };
 
-  // ===== FUNGSI SHARE LINK MUDIR =====
+    // ===== FUNGSI SHARE LINK MUDIR (DIPERBAIKI UNTUK GITHUB PAGES) =====
   const handleShareLink = () => {
-    const link = `${window.location.origin}/kinerja`;
+    // Deteksi base path otomatis:
+    // - Di localhost: BASE_URL = "/mediatrack-dqh/" tapi kita pakai "/" saja
+    // - Di GitHub Pages: BASE_URL = "/mediatrack-dqh/" (sudah benar)
+    // - Di Netlify: BASE_URL = "/"
+    const basePath = import.meta.env.DEV ? '/' : import.meta.env.BASE_URL;
+    
+    // Gabungkan origin + base path + hash route
+    // Hasil: https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/#/kinerja
+    const link = `${window.location.origin}${basePath}#/kinerja`;
+
     navigator.clipboard.writeText(link).then(() => {
-      alert(`✅ Link berhasil disalin!\n\n${link}\n\nKirim link ini ke WhatsApp Mudir.`);
+      alert(
+        `✅ Link berhasil disalin!\n\n${link}\n\nKirim link ini ke WhatsApp Mudir.`
+      );
     }).catch(err => {
       console.error('Gagal menyalin link:', err);
       alert('Gagal menyalin link. Silakan copy manual: ' + link);
