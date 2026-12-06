@@ -30,6 +30,48 @@ export default function LaporanKinerja() {
   const [dataSOP, setDataSOP] = useState([]);
   const [dataStatus, setDataStatus] = useState([]);
 
+  // ===== DYNAMIC META TAGS UNTUK HALAMAN KINERJA =====
+  useEffect(() => {
+    // Simpan meta tags asli untuk di-restore nanti
+    const originalTitle = document.title;
+    const originalOgTitle = document.querySelector('meta[property="og:title"]')?.content || '';
+    const originalOgDesc = document.querySelector('meta[property="og:description"]')?.content || '';
+    const originalOgImage = document.querySelector('meta[property="og:image"]')?.content || '';
+    const originalOgUrl = document.querySelector('meta[property="og:url"]')?.content || '';
+    const originalTwitterTitle = document.querySelector('meta[name="twitter:title"]')?.content || '';
+    const originalTwitterDesc = document.querySelector('meta[name="twitter:description"]')?.content || '';
+    const originalTwitterImage = document.querySelector('meta[name="twitter:image"]')?.content || '';
+
+    // Update meta tags untuk halaman Laporan Kinerja
+    document.title = 'MEDIA TRACK - Laporan Kinerja DQH \'Amma';
+    
+    const setMeta = (selector, content) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute('content', content);
+    };
+
+    setMeta('meta[property="og:title"]', 'MEDIA TRACK - Laporan Kinerja DQH \'Amma');
+    setMeta('meta[property="og:description"]', '📊 Pantau realisasi target, distribusi platform, dan kepatuhan SOP divisi media DQH \'Amma Sukoharjo secara real-time.');
+    setMeta('meta[property="og:image"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.svg');
+    setMeta('meta[property="og:url"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/#/kinerja');
+    
+    setMeta('meta[name="twitter:title"]', 'MEDIA TRACK - Laporan Kinerja DQH \'Amma');
+    setMeta('meta[name="twitter:description"]', '📊 Pantau realisasi target, distribusi platform, dan kepatuhan SOP divisi media DQH \'Amma Sukoharjo secara real-time.');
+    setMeta('meta[name="twitter:image"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.svg');
+
+    // Restore meta tags saat user leave halaman
+    return () => {
+      document.title = originalTitle;
+      setMeta('meta[property="og:title"]', originalOgTitle);
+      setMeta('meta[property="og:description"]', originalOgDesc);
+      setMeta('meta[property="og:image"]', originalOgImage);
+      setMeta('meta[property="og:url"]', originalOgUrl);
+      setMeta('meta[name="twitter:title"]', originalTwitterTitle);
+      setMeta('meta[name="twitter:description"]', originalTwitterDesc);
+      setMeta('meta[name="twitter:image"]', originalTwitterImage);
+    };
+  }, []);
+
   const parsePeriode = (per) => {
     const parts = per.split(' ');
     const monthIdx = BULAN_PANJANG.indexOf(parts[0]);
