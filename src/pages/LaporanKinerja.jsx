@@ -52,12 +52,12 @@ export default function LaporanKinerja() {
 
     setMeta('meta[property="og:title"]', 'MEDIA TRACK - Laporan Kinerja DQH \'Amma');
     setMeta('meta[property="og:description"]', '📊 Pantau realisasi target, distribusi platform, dan kepatuhan SOP divisi media DQH \'Amma Sukoharjo secara real-time.');
-    setMeta('meta[property="og:image"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.svg');
+    setMeta('meta[property="og:image"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.png');
     setMeta('meta[property="og:url"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/#/kinerja');
     
     setMeta('meta[name="twitter:title"]', 'MEDIA TRACK - Laporan Kinerja DQH \'Amma');
     setMeta('meta[name="twitter:description"]', '📊 Pantau realisasi target, distribusi platform, dan kepatuhan SOP divisi media DQH \'Amma Sukoharjo secara real-time.');
-    setMeta('meta[name="twitter:image"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.svg');
+    setMeta('meta[name="twitter:image"]', 'https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.png');
 
     // Restore meta tags saat user leave halaman
     return () => {
