@@ -9,7 +9,17 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt', // Minta user konfirmasi update
-      includeAssets: ['favicon.svg', 'favicon.ico', 'robots.txt', 'apple-touch-icon.png', 'og-image.png'],
+      includeAssets: [
+        'favicon.svg',
+        'favicon.ico',
+        'robots.txt',
+        'apple-touch-icon.png',
+        'og-image.svg',
+        'og-image-login.svg',
+        'og-image.png',
+        'og-image-login.png',
+        '404.html'
+      ],
       manifest: {
         name: 'MEDIA TRACK - DQH \'AMMA',
         short_name: 'MediaTrack',
@@ -19,11 +29,10 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/mediatrack-dqh/',
         scope: '/mediatrack-dqh/',
-        // Hapus bagian 'icons' karena file PNG tidak ada
-        // Gunakan favicon SVG yang sudah ada
+        // Icons dihapus karena file PNG tidak tersedia (pakai favicon SVG)
       },
       workbox: {
-        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB (naik dari 2MB)
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallback: '/mediatrack-dqh/404.html',
         // FIX PWA CACHE: paksa update versi baru

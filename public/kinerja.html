@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#059669" />
 <title>MEDIA TRACK - Laporan Kinerja DQH 'Amma</title>
 
-<!-- ===== META TAGS KHUSUS HALAMAN KINERJA (MUDIR) ===== -->
+<!-- ===== META TAGS KHUSUS HALAMAN LAPORAN MUDIR ===== -->
 <meta property="og:type" content="website" />
 <meta property="og:title" content="MEDIA TRACK - Laporan Kinerja DQH 'Amma" />
 <meta property="og:description" content="📊 Laporan Bulanan Divisi Media DQH 'Amma Sukoharjo. Pantau realisasi target, distribusi platform, dan kepatuhan SOP secara real-time." />
@@ -24,12 +24,10 @@
 <meta name="twitter:description" content="📊 Laporan Bulanan Divisi Media DQH 'Amma Sukoharjo. Pantau realisasi target, distribusi platform, dan kepatuhan SOP secara real-time." />
 <meta name="twitter:image" content="https://dqh-amma-sukoharjo.github.io/mediatrack-dqh/og-image.png" />
 
-<!-- Redirect ke aplikasi React setelah meta tags terbaca scraper -->
-<script type="text/javascript">
-// Redirect ke halaman kinerja di aplikasi React
-var target = '/mediatrack-dqh/#/kinerja';
-if (window.location.search) target += window.location.search;
-window.location.replace(target);
+<!-- Redirect ke aplikasi React SETELAH scraper selesai baca meta -->
+<script>
+var t = new URLSearchParams(window.location.search).toString();
+window.location.replace('/mediatrack-dqh/#/kinerja' + (t ? '?' + t : ''));
 </script>
 
 <style>
@@ -64,7 +62,9 @@ p { font-size: 14px; opacity: 0.9; margin: 0; }
 <div class="spinner"></div>
 <h1>Memuat Laporan Kinerja...</h1>
 <p>DQH 'Amma Sukoharjo • Divisi Media</p>
-<p style="margin-top:15px;font-size:12px;opacity:0.7;">Jika tidak otomatis redirect, <a href="/mediatrack-dqh/#/kinerja" style="color:white;text-decoration:underline;">klik di sini</a></p>
+<p style="margin-top:15px;font-size:12px;opacity:0.7;">
+Jika tidak otomatis, <a href="/mediatrack-dqh/#/kinerja" style="color:white;text-decoration:underline;">klik di sini</a>
+</p>
 </div>
 </body>
 </html>

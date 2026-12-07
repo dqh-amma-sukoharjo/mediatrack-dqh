@@ -201,13 +201,6 @@ export default function Evaluasi() {
     });
   };
 
-  const getProgressColor = (pct) => {
-    if (pct >= 100) return 'bg-emerald-500';
-    if (pct >= 70) return 'bg-emerald-400';
-    if (pct >= 40) return 'bg-amber-400';
-    return 'bg-rose-400';
-  };
-
   return (
     <div id="evaluasi-content" className="pb-32 bg-slate-50 min-h-screen print:bg-white">
       {/* HEADER */}
