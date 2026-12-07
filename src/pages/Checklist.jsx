@@ -418,7 +418,7 @@ export default function Checklist() {
       <div className="px-4 mt-4">
         <div className="flex gap-3">
           <button onClick={handleReset} className="flex-1 py-4 border-2 border-slate-200 rounded-2xl font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 bg-white">
-            <RotateCcw size={16} /> Reset Hari Ini
+            <RotateCcw size={16} /> Reset
           </button>
           <button
             onClick={handleSimpan}
@@ -429,7 +429,7 @@ export default function Checklist() {
                 : 'bg-slate-200 text-slate-400 cursor-not-allowed'
             }`}
           >
-            {saving ? <><Loader2 size={16} className="animate-spin" /> Menyimpan...</> : <><Save size={16} /> Simpan Checklist Harian</>}
+            {saving ? <><Loader2 size={16} className="animate-spin" /> Menyimpan...</> : <><Save size={16} /> Simpan</>}
           </button>
         </div>
       </div>
