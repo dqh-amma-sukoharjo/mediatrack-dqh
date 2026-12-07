@@ -3,13 +3,13 @@ import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig({
+  // Base path sesuai nama repo GitHub
   base: '/mediatrack-dqh/',
-  
   plugins: [
     react(),
     VitePWA({
-      registerType: 'prompt',
-     includeAssets: ['favicon.svg', 'favicon.ico', 'robots.txt', 'apple-touch-icon.png', 'og-image.png', 'og-image-login.png'],
+      registerType: 'prompt', // Minta user konfirmasi update
+      includeAssets: ['favicon.svg', 'favicon.ico', 'robots.txt', 'apple-touch-icon.png', 'og-image.svg', 'og-image-login.svg', '404.html'],
       manifest: {
         name: 'MEDIA TRACK - DQH \'AMMA',
         short_name: 'MediaTrack',
@@ -19,19 +19,29 @@ export default defineConfig({
         display: 'standalone',
         start_url: '/mediatrack-dqh/',
         scope: '/mediatrack-dqh/',
-        icons: [
-          { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' }
-        ]
+        // Hapus bagian 'icons' karena file PNG tidak ada
+        // Gunakan favicon SVG yang sudah ada
       },
       workbox: {
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallback: '/mediatrack-dqh/404.html',
+        // FIX PWA CACHE: paksa update versi baru
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: true,
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-cache',
+              expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
+              cacheableResponse: { statuses: [0, 200] },
+            },
+          },
+        ],
       },
-    })
+    }),
   ],
 })
