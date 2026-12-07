@@ -9,7 +9,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt', // Minta user konfirmasi update
-      includeAssets: ['favicon.svg', 'favicon.ico', 'robots.txt', 'apple-touch-icon.png', 'og-image.svg', 'og-image-login.svg', '404.html'],
+      includeAssets: ['favicon.svg', 'favicon.ico', 'robots.txt', 'apple-touch-icon.png', 'og-image.png'],
       manifest: {
         name: 'MEDIA TRACK - DQH \'AMMA',
         short_name: 'MediaTrack',
