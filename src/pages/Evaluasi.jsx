@@ -152,7 +152,7 @@ export default function Evaluasi() {
         { name: 'Dalam Proses', value: dalamProses, color: '#f59e0b' },
       ]);
 
-      // ===== JABARAN PER HARI (SUMBER: COLLECTION CHECKLIST) =====
+      // ===== JABARAN PER HARI (SUMBER: CHECKLIST) =====
       const jabaranArray = checklistData
         .filter(c => c.jabaran && c.jabaran.trim())
         .map(c => {
@@ -163,7 +163,8 @@ export default function Evaluasi() {
             jabaran: c.jabaran,
             poinTercapai: c.poinTercapai,
             totalPoin: c.totalPoin,
-            persentase: c.persentase
+            persentase: c.persentase,
+            catatan: c.catatan || ''
           };
         })
         .sort((a, b) => a.hari - b.hari);
@@ -200,12 +201,17 @@ export default function Evaluasi() {
         }
       };
       const cards = element.querySelectorAll('.card-section, .jabaran-card');
-      cards.forEach(card => { card.style.pageBreakInside = 'avoid'; card.style.breakInside = 'avoid'; });
+      cards.forEach(card => {
+        card.style.pageBreakInside = 'avoid';
+        card.style.breakInside = 'avoid';
+      });
       await html2pdf().set(opt).from(element).save();
     } catch (error) {
       console.error("Gagal export PDF:", error);
-      alert("Gagal membuat PDF.");
-    } finally { setExporting(false); }
+      alert("Gagal membuat PDF. Silakan coba lagi.");
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleShareLink = () => {
@@ -214,12 +220,15 @@ export default function Evaluasi() {
     const link = `${window.location.origin}${basePath}#/kinerja?t=${timestamp}`;
     navigator.clipboard.writeText(link).then(() => {
       alert(`✅ Link berhasil disalin!\n\n${link}\n\nKirim link ini ke WhatsApp Mudir.`);
-    }).catch(err => { alert('Gagal menyalin link: ' + link); });
+    }).catch(err => {
+      console.error('Gagal menyalin link:', err);
+      alert('Gagal menyalin link. Silakan copy manual: ' + link);
+    });
   };
 
   return (
     <div id="evaluasi-content" className="pb-32 bg-slate-50 min-h-screen print:bg-white">
-      {/* HEADER */}
+      {/* ===== HEADER ===== */}
       <div className="relative bg-gradient-to-br from-emerald-600 via-green-600 to-teal-600 text-white px-6 pt-8 pb-6 mx-4 mt-4 rounded-3xl shadow-xl overflow-hidden print:shadow-none card-section">
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-black/10 rounded-full -ml-12 -mb-12 blur-2xl"></div>
@@ -235,7 +244,7 @@ export default function Evaluasi() {
         </div>
       </div>
 
-      {/* PERIODE & ACTION */}
+      {/* ===== PERIODE & ACTION ===== */}
       <div className="px-4 mt-4 print:hidden">
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-4">
@@ -259,7 +268,7 @@ export default function Evaluasi() {
         </div>
       </div>
 
-      {/* RINGKASAN */}
+      {/* ===== RINGKASAN KINERJA ===== */}
       <div className="px-4 mt-4 card-section">
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 print:border print:shadow-none">
           <div className="flex items-center gap-2 mb-4">
@@ -289,192 +298,7 @@ export default function Evaluasi() {
         </div>
       </div>
 
-      {/* PENCAPAIAN TARGET */}
-      <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp size={16} className="text-emerald-600" />
-            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Monitoring</h3>
-          </div>
-          <h2 className="text-lg font-bold text-slate-800 mb-4">Pencapaian Target</h2>
-          {loading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
-          ) : (
-            <div className="chart-container">
-              <ResponsiveContainer width="100%" height={220}>
-                <BarChart data={dataPencapaian} barGap={8} barSize={24}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }} axisLine={false} tickLine={false} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                  <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                  <Bar dataKey="target" name="Target" fill="#e2e8f0" radius={[8, 8, 0, 0]} />
-                  <Bar dataKey="realisasi" name="Realisasi" fill="#10b981" radius={[8, 8, 0, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
-              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-slate-200"></span><span className="text-xs font-semibold text-slate-600">Target</span></div>
-                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Realisasi</span></div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* DISTRIBUSI PLATFORM */}
-      <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
-          <div className="flex items-center gap-2 mb-1">
-            <BarChart3 size={16} className="text-emerald-600" />
-            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Analisis</h3>
-          </div>
-          <h2 className="text-lg font-bold text-slate-800 mb-4">Distribusi Platform</h2>
-          {loading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
-          ) : dataPlatform.length === 0 ? (
-            <div className="text-center py-8"><p className="text-slate-500">Belum ada data platform.</p></div>
-          ) : (
-            <div className="flex flex-col sm:flex-row items-center gap-6">
-              <div className="w-full sm:w-1/2">
-                <ResponsiveContainer width="100%" height={220}>
-                  <PieChart>
-                    <Pie data={dataPlatform} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                      {dataPlatform.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="w-full sm:w-1/2 grid grid-cols-2 gap-x-4 gap-y-2">
-                {dataPlatform.map((item) => (
-                  <div key={item.name} className="flex items-center gap-2">
-                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
-                    <span className="text-xs font-semibold text-slate-700 flex-1 truncate">{item.name}</span>
-                    <span className="text-xs font-bold text-slate-800">{item.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* TREN PUBLIKASI */}
-      <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
-          <div className="flex items-center gap-2 mb-1">
-            <TrendingUp size={16} className="text-emerald-600" />
-            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Tren</h3>
-          </div>
-          <h2 className="text-lg font-bold text-slate-800 mb-4">Tren Publikasi Harian</h2>
-          {loading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
-          ) : (
-            <div className="chart-container">
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={dataTren}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
-                  <XAxis dataKey="tanggal" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} interval={4} />
-                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
-                  <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                  <Line type="monotone" dataKey="konten" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3, fill: '#10b981' }} activeDot={{ r: 5 }} name="Konten" />
-                </LineChart>
-              </ResponsiveContainer>
-              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-2"><span className="w-4 h-0.5 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Konten per Hari</span></div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* KEPATUHAN SOP */}
-      <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
-          <div className="flex items-center gap-2 mb-1">
-            <CheckCircle2 size={16} className="text-emerald-600" />
-            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Kepatuhan</h3>
-          </div>
-          <h2 className="text-lg font-bold text-slate-800 mb-4">Kepatuhan SOP Harian</h2>
-          {loading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
-          ) : (
-            <div className="chart-container">
-              <div className="w-full overflow-x-auto">
-                <div className="min-w-[500px]">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={dataSOP} barSize={10}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="hari" tick={{ fontSize: 9, fill: '#94a3b8' }} axisLine={false} tickLine={false} interval={2} />
-                      <YAxis domain={[0, 11]} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={25} />
-                      <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                      <Bar dataKey="poin" name="Poin Tercapai" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400 text-center mt-2">👉 Geser ke samping untuk melihat semua hari</p>
-              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Poin Tercapai (max 11)</span></div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* STATUS PUBLIKASI */}
-      <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
-          <div className="flex items-center gap-2 mb-1">
-            <FileText size={16} className="text-emerald-600" />
-            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Status</h3>
-          </div>
-          <h2 className="text-lg font-bold text-slate-800 mb-4">Status Publikasi</h2>
-          {loading ? (
-            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
-          ) : dataStatus.every(s => s.value === 0) ? (
-            <div className="text-center py-8"><p className="text-slate-500">Belum ada data status.</p></div>
-          ) : (
-            <div className="flex flex-col sm:flex-row items-center gap-6">
-              <div className="w-full sm:w-1/2">
-                <ResponsiveContainer width="100%" height={220}>
-                  <PieChart>
-                    <Pie data={dataStatus} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                      {dataStatus.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip formatter={(value, name) => [`${value} konten`, name]} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="w-full sm:w-1/2 space-y-3">
-                {dataStatus.map((item) => {
-                  const total = dataStatus.reduce((a, b) => a + b.value, 0);
-                  const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
-                  return (
-                    <div key={item.name}>
-                      <div className="flex justify-between text-sm mb-1.5">
-                        <span className="font-semibold text-slate-700 flex items-center gap-2">
-                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></span>
-                          {item.name}
-                        </span>
-                        <span className="text-slate-500 font-medium whitespace-nowrap">{item.value} ({pct}%)</span>
-                      </div>
-                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: item.color }}></div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* ===== JABARAN KEGIATAN HARIAN (DIPINDAHKAN KE PALING BAWAH) ===== */}
+      {/* ===== JABARAN KEGIATAN HARIAN (DIPINDAHKAN KE SINI) ===== */}
       <div className="px-4 mt-4 jabaran-card">
         <div className="bg-white rounded-3xl p-6 shadow-sm border-2 border-amber-100 print:border print:shadow-none">
           <div className="flex items-center gap-2 mb-1">
@@ -515,6 +339,9 @@ export default function Evaluasi() {
                   <div className="bg-white rounded-xl p-3 border border-amber-100">
                     <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">{hari.jabaran}</p>
                   </div>
+                  {hari.catatan && (
+                    <p className="text-[10px] text-slate-500 mt-2 italic">📌 {hari.catatan}</p>
+                  )}
                 </div>
               ))}
             </div>
@@ -522,7 +349,192 @@ export default function Evaluasi() {
         </div>
       </div>
 
-      {/* FOOTER CETAK */}
+      {/* ===== PENCAPAIAN TARGET ===== */}
+      <div className="px-4 mt-4 card-section">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+          <div className="flex items-center gap-2 mb-1">
+            <TrendingUp size={16} className="text-emerald-600" />
+            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Monitoring</h3>
+          </div>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">Pencapaian Target</h2>
+          {loading ? (
+            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
+          ) : (
+            <div className="chart-container">
+              <ResponsiveContainer width="100%" height={220}>
+                <BarChart data={dataPencapaian} barGap={8} barSize={24}>
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748b', fontWeight: 600 }} axisLine={false} tickLine={false} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <Tooltip cursor={{ fill: '#f8fafc' }} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                  <Bar dataKey="target" name="Target" fill="#e2e8f0" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="realisasi" name="Realisasi" fill="#10b981" radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-slate-200"></span><span className="text-xs font-semibold text-slate-600">Target</span></div>
+                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Realisasi</span></div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===== DISTRIBUSI PLATFORM ===== */}
+      <div className="px-4 mt-4 card-section">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+          <div className="flex items-center gap-2 mb-1">
+            <BarChart3 size={16} className="text-emerald-600" />
+            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Analisis</h3>
+          </div>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">Distribusi Platform</h2>
+          {loading ? (
+            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
+          ) : dataPlatform.length === 0 ? (
+            <div className="text-center py-8"><p className="text-slate-500">Belum ada data platform untuk periode ini.</p></div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <div className="w-full sm:w-1/2">
+                <ResponsiveContainer width="100%" height={220}>
+                  <PieChart>
+                    <Pie data={dataPlatform} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
+                      {dataPlatform.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-full sm:w-1/2 grid grid-cols-2 gap-x-4 gap-y-2">
+                {dataPlatform.map((item) => (
+                  <div key={item.name} className="flex items-center gap-2">
+                    <span className="w-3 h-3 rounded-full shrink-0" style={{ backgroundColor: item.color }}></span>
+                    <span className="text-xs font-semibold text-slate-700 flex-1 truncate">{item.name}</span>
+                    <span className="text-xs font-bold text-slate-800">{item.value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===== TREN PUBLIKASI HARIAN ===== */}
+      <div className="px-4 mt-4 card-section">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+          <div className="flex items-center gap-2 mb-1">
+            <TrendingUp size={16} className="text-emerald-600" />
+            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Tren</h3>
+          </div>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">Tren Publikasi Harian</h2>
+          {loading ? (
+            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
+          ) : (
+            <div className="chart-container">
+              <ResponsiveContainer width="100%" height={200}>
+                <LineChart data={dataTren}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" />
+                  <XAxis dataKey="tanggal" tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} interval={4} />
+                  <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
+                  <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                  <Line type="monotone" dataKey="konten" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3, fill: '#10b981' }} activeDot={{ r: 5 }} name="Konten" />
+                </LineChart>
+              </ResponsiveContainer>
+              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-2"><span className="w-4 h-0.5 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Konten per Hari</span></div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===== KEPATUHAN SOP HARIAN ===== */}
+      <div className="px-4 mt-4 card-section">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+          <div className="flex items-center gap-2 mb-1">
+            <CheckCircle2 size={16} className="text-emerald-600" />
+            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Kepatuhan</h3>
+          </div>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">Kepatuhan SOP Harian</h2>
+          {loading ? (
+            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
+          ) : (
+            <div className="chart-container">
+              <div className="w-full overflow-x-auto">
+                <div className="min-w-[500px]">
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={dataSOP} barSize={10}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="hari" tick={{ fontSize: 9, fill: '#94a3b8' }} axisLine={false} tickLine={false} interval={2} />
+                      <YAxis domain={[0, 11]} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={25} />
+                      <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                      <Bar dataKey="poin" name="Poin Tercapai" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <p className="text-[10px] text-slate-400 text-center mt-2">👉 Geser ke samping untuk melihat semua hari</p>
+              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
+                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Poin Tercapai (max 11)</span></div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===== STATUS PUBLIKASI ===== */}
+      <div className="px-4 mt-4 card-section">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+          <div className="flex items-center gap-2 mb-1">
+            <FileText size={16} className="text-emerald-600" />
+            <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Status</h3>
+          </div>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">Status Publikasi</h2>
+          {loading ? (
+            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
+          ) : dataStatus.every(s => s.value === 0) ? (
+            <div className="text-center py-8"><p className="text-slate-500">Belum ada data status untuk periode ini.</p></div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-center gap-6">
+              <div className="w-full sm:w-1/2">
+                <ResponsiveContainer width="100%" height={220}>
+                  <PieChart>
+                    <Pie data={dataStatus} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
+                      {dataStatus.map((entry, index) => (
+                        <Cell key={`cell-${index}`} fill={entry.color} />
+                      ))}
+                    </Pie>
+                    <Tooltip formatter={(value, name) => [`${value} konten`, name]} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="w-full sm:w-1/2 space-y-3">
+                {dataStatus.map((item) => {
+                  const total = dataStatus.reduce((a, b) => a + b.value, 0);
+                  const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+                  return (
+                    <div key={item.name}>
+                      <div className="flex justify-between text-sm mb-1.5">
+                        <span className="font-semibold text-slate-700 flex items-center gap-2">
+                          <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></span>
+                          {item.name}
+                        </span>
+                        <span className="text-slate-500 font-medium whitespace-nowrap">{item.value} ({pct}%)</span>
+                      </div>
+                      <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: item.color }}></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* ===== FOOTER CETAK ===== */}
       <div className="px-4 mt-4 mb-8 print:hidden">
         <div className="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-3xl p-6 text-white shadow-lg">
           <div className="flex items-center justify-between flex-wrap gap-4">
