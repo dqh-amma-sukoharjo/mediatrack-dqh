@@ -218,7 +218,7 @@ export default function LaporanKinerja() {
 
       {/* ISI LAPORAN */}
       <div className="max-w-4xl mx-auto px-6 py-6">
-        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 mb-4">
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
           <div className="flex items-center gap-2 mb-4">
             <Calendar size={16} className="text-emerald-600" />
             <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Pilih Periode</h2>
@@ -234,7 +234,7 @@ export default function LaporanKinerja() {
         ) : (
           <>
             {/* Ringkasan */}
-            <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 mb-4">
+            <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
               <div className="flex items-center gap-2 mb-4">
                 <Award size={16} className="text-emerald-600" />
                 <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Ringkasan Kinerja {periode}</h2>
@@ -258,7 +258,7 @@ export default function LaporanKinerja() {
             </div>
 
             {/* Pencapaian Target */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4">
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp size={16} className="text-emerald-600" />
                 <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Monitoring</h3>
@@ -280,8 +280,8 @@ export default function LaporanKinerja() {
               </div>
             </div>
 
-            {/* Distribusi Platform */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4">
+            {/* Distribusi Platform (FIXED: Responsive & Tidak Terpotong) */}
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
               <div className="flex items-center gap-2 mb-1">
                 <BarChart3 size={16} className="text-emerald-600" />
                 <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Analisis</h3>
@@ -295,7 +295,9 @@ export default function LaporanKinerja() {
                     <ResponsiveContainer width="100%" height={220}>
                       <PieChart>
                         <Pie data={dataPlatform} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                          {dataPlatform.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
+                          {dataPlatform.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
                         </Pie>
                         <Tooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
                       </PieChart>
@@ -315,7 +317,7 @@ export default function LaporanKinerja() {
             </div>
 
             {/* Tren Harian */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4">
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
               <div className="flex items-center gap-2 mb-1">
                 <TrendingUp size={16} className="text-emerald-600" />
                 <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Tren</h3>
@@ -332,8 +334,78 @@ export default function LaporanKinerja() {
               </ResponsiveContainer>
             </div>
 
-            {/* ===== JABARAN KEGIATAN HARIAN ===== */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border-2 border-amber-100 mb-4">
+            {/* Kepatuhan SOP (FIXED: Scroll Horizontal di HP) */}
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
+              <div className="flex items-center gap-2 mb-1">
+                <CheckCircle2 size={16} className="text-emerald-600" />
+                <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Kepatuhan</h3>
+              </div>
+              <h2 className="text-lg font-bold text-slate-800 mb-4">Kepatuhan SOP Harian</h2>
+              <div className="w-full overflow-x-auto">
+                <div className="min-w-[500px]">
+                  <ResponsiveContainer width="100%" height={200}>
+                    <BarChart data={dataSOP} barSize={10}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
+                      <XAxis dataKey="hari" tick={{ fontSize: 9, fill: '#94a3b8' }} axisLine={false} tickLine={false} interval={2} />
+                      <YAxis domain={[0, 11]} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={25} />
+                      <Tooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
+                      <Bar dataKey="poin" name="Poin Tercapai" fill="#10b981" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              </div>
+              <p className="text-[10px] text-slate-400 text-center mt-2">👉 Geser ke samping untuk melihat semua hari</p>
+            </div>
+
+            {/* Status Publikasi (FIXED: Label dihapus agar tidak terpotong) */}
+            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4 print:border print:shadow-none">
+              <div className="flex items-center gap-2 mb-1">
+                <FileText size={16} className="text-emerald-600" />
+                <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Status</h3>
+              </div>
+              <h2 className="text-lg font-bold text-slate-800 mb-4">Status Publikasi</h2>
+              {dataStatus.every(s => s.value === 0) ? (
+                <div className="text-center py-8"><p className="text-slate-500">Belum ada data status.</p></div>
+              ) : (
+                <div className="flex flex-col sm:flex-row items-center gap-6">
+                  <div className="w-full sm:w-1/2">
+                    <ResponsiveContainer width="100%" height={220}>
+                      <PieChart>
+                        <Pie data={dataStatus} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
+                          {dataStatus.map((entry, index) => (
+                            <Cell key={`cell-${index}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(value, name) => [`${value} konten`, name]} contentStyle={{ borderRadius: '12px', border: 'none' }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                  <div className="w-full sm:w-1/2 space-y-3">
+                    {dataStatus.map((item) => {
+                      const total = dataStatus.reduce((a, b) => a + b.value, 0);
+                      const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
+                      return (
+                        <div key={item.name}>
+                          <div className="flex justify-between text-sm mb-1.5">
+                            <span className="font-semibold text-slate-700 flex items-center gap-2">
+                              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></span>
+                              {item.name}
+                            </span>
+                            <span className="text-slate-500 font-medium whitespace-nowrap">{item.value} ({pct}%)</span>
+                          </div>
+                          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: item.color }}></div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* ===== BARU: JABARAN KEGIATAN HARIAN (PALING BAWAH) ===== */}
+            <div className="bg-white rounded-3xl p-6 shadow-sm border-2 border-amber-100 mb-4 print:border print:shadow-none">
               <div className="flex items-center gap-2 mb-1">
                 <MessageSquare size={16} className="text-amber-600" />
                 <h3 className="text-xs font-bold text-amber-700 tracking-wider uppercase">Detail Kegiatan</h3>
@@ -374,74 +446,6 @@ export default function LaporanKinerja() {
                       )}
                     </div>
                   ))}
-                </div>
-              )}
-            </div>
-
-            {/* Kepatuhan SOP */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4">
-              <div className="flex items-center gap-2 mb-1">
-                <CheckCircle2 size={16} className="text-emerald-600" />
-                <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Kepatuhan</h3>
-              </div>
-              <h2 className="text-lg font-bold text-slate-800 mb-4">Kepatuhan SOP Harian</h2>
-              <div className="w-full overflow-x-auto">
-                <div className="min-w-[500px]">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <BarChart data={dataSOP} barSize={10}>
-                      <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                      <XAxis dataKey="hari" tick={{ fontSize: 9, fill: '#94a3b8' }} axisLine={false} tickLine={false} interval={2} />
-                      <YAxis domain={[0, 11]} tick={{ fontSize: 10, fill: '#94a3b8' }} axisLine={false} tickLine={false} width={25} />
-                      <Tooltip contentStyle={{ borderRadius: '12px', border: 'none' }} />
-                      <Bar dataKey="poin" name="Poin Tercapai" fill="#10b981" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-              <p className="text-[10px] text-slate-400 text-center mt-2">👉 Geser ke samping untuk melihat semua hari</p>
-            </div>
-
-            {/* Status Publikasi */}
-            <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 mb-4">
-              <div className="flex items-center gap-2 mb-1">
-                <FileText size={16} className="text-emerald-600" />
-                <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Status</h3>
-              </div>
-              <h2 className="text-lg font-bold text-slate-800 mb-4">Status Publikasi</h2>
-              {dataStatus.every(s => s.value === 0) ? (
-                <div className="text-center py-8"><p className="text-slate-500">Belum ada data status.</p></div>
-              ) : (
-                <div className="flex flex-col sm:flex-row items-center gap-6">
-                  <div className="w-full sm:w-1/2">
-                    <ResponsiveContainer width="100%" height={220}>
-                      <PieChart>
-                        <Pie data={dataStatus} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                          {dataStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
-                        </Pie>
-                        <Tooltip formatter={(value, name) => [`${value} konten`, name]} contentStyle={{ borderRadius: '12px', border: 'none' }} />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  </div>
-                  <div className="w-full sm:w-1/2 space-y-3">
-                    {dataStatus.map((item) => {
-                      const total = dataStatus.reduce((a, b) => a + b.value, 0);
-                      const pct = total > 0 ? Math.round((item.value / total) * 100) : 0;
-                      return (
-                        <div key={item.name}>
-                          <div className="flex justify-between text-sm mb-1.5">
-                            <span className="font-semibold text-slate-700 flex items-center gap-2">
-                              <span className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }}></span>
-                              {item.name}
-                            </span>
-                            <span className="text-slate-500 font-medium whitespace-nowrap">{item.value} ({pct}%)</span>
-                          </div>
-                          <div className="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
-                            <div className="h-full rounded-full transition-all" style={{ width: `${pct}%`, backgroundColor: item.color }}></div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
                 </div>
               )}
             </div>
