@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
   CheckSquare, Info, RotateCcw, Save,
-  Check, TrendingUp, Calendar, FileText, Loader2,
+  Check, TrendingUp, Calendar, Loader2,
   Edit3, Trash2, X, Settings, Plus, AlertCircle, MessageSquare
 } from 'lucide-react';
 import DatePicker from '../components/ui/DatePicker';
@@ -31,8 +31,7 @@ export default function Checklist() {
   const defaultDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const [tanggal, setTanggal] = useState(defaultDate);
   const [checked, setChecked] = useState([]);
-  const [catatan, setCatatan] = useState('');
-  const [jabaran, setJabaran] = useState(''); // BARU: Jabaran Kegiatan
+  const [jabaran, setJabaran] = useState(''); // ✅ DIKEMBALIKAN
   const [saving, setSaving] = useState(false);
 
   const [sopItems, setSopItems] = useState([]);
@@ -42,7 +41,7 @@ export default function Checklist() {
   const [loadingRiwayat, setLoadingRiwayat] = useState(true);
 
   const [editModal, setEditModal] = useState({ open: false, item: null });
-  const [editForm, setEditForm] = useState({ checkedItems: [], catatan: '', jabaran: '' });
+  const [editForm, setEditForm] = useState({ checkedItems: [], jabaran: '' });
   const [actionLoading, setActionLoading] = useState(null);
 
   const [sopModal, setSopModal] = useState(false);
@@ -93,13 +92,16 @@ export default function Checklist() {
   useEffect(() => { loadSOPItems(); }, []);
 
   const toggleItem = (id) => {
-    setChecked(prev => prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]);
+    setChecked(prev =>
+      prev.includes(id)
+        ? prev.filter(item => item !== id)
+        : [...prev, id]
+    );
   };
 
   const handleReset = () => {
     setChecked([]);
-    setCatatan('');
-    setJabaran('');
+    setJabaran(''); // ✅ Reset jabaran juga
   };
 
   const fetchRiwayat = async () => {
@@ -108,7 +110,9 @@ export default function Checklist() {
       const q = query(collection(db, 'checklist'), orderBy('createdAt', 'desc'));
       const snapshot = await getDocs(q);
       const data = [];
-      snapshot.forEach((docSnap) => data.push({ id: docSnap.id, ...docSnap.data() }));
+      snapshot.forEach((docSnap) => {
+        data.push({ id: docSnap.id, ...docSnap.data() });
+      });
       setRiwayat(data);
     } catch (error) {
       console.error("Error fetching riwayat: ", error);
@@ -118,7 +122,7 @@ export default function Checklist() {
   };
   useEffect(() => { fetchRiwayat(); }, []);
 
-  // ===== SIMPAN CHECKLIST (dengan jabaran wajib) =====
+  // ✅ VALIDASI JABARAN WAJIB
   const handleSimpan = async () => {
     if (poinTercapai === 0) {
       alert('⚠️ Centang minimal 1 poin SOP sebelum menyimpan!');
@@ -140,8 +144,7 @@ export default function Checklist() {
         poinTercapai: poinTercapai,
         totalPoin: TOTAL_POIN,
         persentase: persentase,
-        catatan: catatan,
-        jabaran: jabaran.trim(), // BARU
+        jabaran: jabaran.trim(), // ✅ Simpan jabaran
         createdBy: auth.currentUser.uid,
         createdAt: serverTimestamp()
       });
@@ -172,8 +175,7 @@ export default function Checklist() {
   const openEdit = (item) => {
     setEditForm({
       checkedItems: item.checkedItems || [],
-      catatan: item.catatan || '',
-      jabaran: item.jabaran || ''
+      jabaran: item.jabaran || '' // ✅ Load jabaran saat edit
     });
     setEditModal({ open: true, item });
   };
@@ -181,7 +183,9 @@ export default function Checklist() {
   const toggleEditItem = (id) => {
     setEditForm(prev => ({
       ...prev,
-      checkedItems: prev.checkedItems.includes(id) ? prev.checkedItems.filter(i => i !== id) : [...prev.checkedItems, id]
+      checkedItems: prev.checkedItems.includes(id)
+        ? prev.checkedItems.filter(i => i !== id)
+        : [...prev.checkedItems, id]
     }));
   };
 
@@ -198,8 +202,7 @@ export default function Checklist() {
         checkedItems: editForm.checkedItems,
         poinTercapai: newPoin,
         persentase: newPct,
-        catatan: editForm.catatan,
-        jabaran: editForm.jabaran.trim()
+        jabaran: editForm.jabaran.trim() // ✅ Update jabaran
       });
       setEditModal({ open: false, item: null });
       fetchRiwayat();
@@ -361,7 +364,7 @@ export default function Checklist() {
         </div>
       </div>
 
-      {/* ===== JABARAN KEGIATAN HARIAN (BARU - WAJIB) ===== */}
+      {/* ✅ JABARAN KEGIATAN HARIAN (DIKEMBALIKAN - WAJIB) */}
       <div className="px-4 mt-4">
         <div className="bg-white rounded-3xl p-5 shadow-sm border-2 border-amber-200">
           <div className="flex items-center justify-between mb-2">
@@ -378,21 +381,6 @@ export default function Checklist() {
             className="w-full bg-amber-50/50 border-2 border-amber-200 rounded-2xl px-4 py-3 h-36 resize-none focus:outline-none focus:border-amber-500 transition-all text-sm"
           />
           <p className="text-xs text-amber-600 mt-1.5">💡 Jabaran ini akan tampil di Evaluasi & Laporan Mudir sebagai detail kegiatan per hari.</p>
-        </div>
-      </div>
-
-      {/* CATATAN */}
-      <div className="px-4 mt-4">
-        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-500 tracking-wider uppercase mb-3">
-            <FileText size={14} /> Catatan Tambahan <span className="text-slate-400 font-normal normal-case tracking-normal">(Opsional)</span>
-          </label>
-          <textarea
-            value={catatan}
-            onChange={(e) => setCatatan(e.target.value)}
-            placeholder="Contoh: Arsip video mentah menyusul besok pagi..."
-            className="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 h-20 resize-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all text-slate-700"
-          />
         </div>
       </div>
 
@@ -450,10 +438,13 @@ export default function Checklist() {
                       <div className="flex items-center gap-3">
                         <div className="w-12 h-12 bg-white border border-slate-200 rounded-xl flex flex-col items-center justify-center shadow-sm">
                           <span className="text-sm font-extrabold text-slate-800 leading-none">{item.tanggal ? item.tanggal.split('-')[2] : '-'}</span>
-                          <span className="text-[9px] font-bold text-slate-500 uppercase">{item.tanggal ? bulanPanjang[parseInt(item.tanggal.split('-')[1]) - 1] : '-'}</span>
+                          <span className="text-[9px] font-bold text-slate-500 uppercase">
+                            {item.tanggal ? bulanPanjang[parseInt(item.tanggal.split('-')[1]) - 1] : '-'}
+                          </span>
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-slate-800">{item.poinTercapai} / {item.totalPoin || '?'} poin</p>
+                          {/* ✅ Tampilkan jabaran di riwayat */}
                           {item.jabaran && (
                             <p className="text-[10px] text-slate-600 italic line-clamp-2 mt-0.5">📋 {item.jabaran}</p>
                           )}
@@ -485,7 +476,7 @@ export default function Checklist() {
       {/* MODAL KELOLA SOP */}
       {sopModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
-          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
+          <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
             <div className="bg-gradient-to-br from-emerald-600 to-teal-600 text-white p-5 shrink-0">
               <div className="flex items-center justify-between mb-2">
                 <h3 className="text-lg font-bold flex items-center gap-2"><Settings size={20} /> Kelola Poin SOP</h3>
@@ -494,15 +485,15 @@ export default function Checklist() {
               <p className="text-xs opacity-90">Tambah, edit, atau hapus poin SOP.</p>
             </div>
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
-              <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
-                <label className="block text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-2">Tambah Poin Baru</label>
-                <div className="flex gap-2 items-center">
-                  <input type="text" value={newSopText} onChange={(e) => setNewSopText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSopItem()} placeholder="Ketik poin SOP baru..." className="flex-1 min-w-0 bg-white border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
-                  <button onClick={addSopItem} disabled={newSopText.trim() === ''} className="px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 shrink-0 flex items-center justify-center"><Plus size={18} /></button>
+              <div className="bg-emerald-50 rounded-2xl p-3 border border-emerald-100">
+                <label className="block text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-1.5">Tambah Poin Baru</label>
+                <div className="flex gap-2">
+                  <input type="text" value={newSopText} onChange={(e) => setNewSopText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSopItem()} placeholder="Ketik poin SOP baru..." className="flex-1 min-w-0 bg-white border-2 border-emerald-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-emerald-500" />
+                  <button onClick={addSopItem} disabled={newSopText.trim() === ''} className="px-3.5 py-2 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 shrink-0 flex items-center justify-center"><Plus size={16} /></button>
                 </div>
               </div>
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-2">
                   <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Daftar Poin ({sopDraft.length})</label>
                   <button onClick={resetToDefault} className="text-[10px] font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-amber-50"><RotateCcw size={10} /> Reset Default</button>
                 </div>
@@ -548,6 +539,7 @@ export default function Checklist() {
               <p className="text-sm opacity-90">Tanggal: {editModal.item.tanggal || '-'}</p>
             </div>
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
+              {/* ✅ Jabaran di modal edit */}
               <div>
                 <label className="block text-xs font-bold text-amber-700 uppercase tracking-wider mb-2">Jabaran Kegiatan <span className="text-amber-500">*</span></label>
                 <textarea value={editForm.jabaran} onChange={(e) => setEditForm({...editForm, jabaran: e.target.value})} placeholder="Detail kegiatan hari ini..." className="w-full bg-amber-50/50 border-2 border-amber-200 rounded-2xl px-4 py-3 h-24 resize-none focus:outline-none focus:border-amber-500 text-sm" />
@@ -568,14 +560,10 @@ export default function Checklist() {
                   })}
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Catatan</label>
-                <textarea value={editForm.catatan} onChange={(e) => setEditForm({...editForm, catatan: e.target.value})} className="w-full bg-slate-50 border-2 border-slate-200 rounded-2xl px-4 py-3 h-20 resize-none focus:outline-none focus:border-emerald-500 transition-all text-sm" />
-              </div>
             </div>
             <div className="p-6 pt-2 flex gap-3 shrink-0 bg-white border-t border-slate-100">
               <button onClick={() => setEditModal({ open: false, item: null })} className="flex-1 py-3 border-2 border-slate-200 rounded-2xl font-bold text-slate-700 hover:bg-slate-50 text-sm">Batal</button>
-              <button onClick={handleSaveEdit} disabled={actionLoading === editModal.item.id} className="flex-[2] py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 disabled:opacity-70 text-sm">
+              <button onClick={handleSaveEdit} disabled={actionLoading === editModal.item.id} className="flex-[2] py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 disabled:opacity-70 text-sm">
                 {actionLoading === editModal.item.id ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Simpan
               </button>
             </div>
