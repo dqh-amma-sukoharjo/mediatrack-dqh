@@ -3,7 +3,7 @@ import {
   BarChart3, Printer, Download, TrendingUp,
   FileText, CheckCircle2, Clock, Video,
   Image, Smartphone, ClipboardList, Award,
-  Loader2, Share2
+  Loader2, Share2, MessageSquare
 } from 'lucide-react';
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid,
@@ -16,6 +16,7 @@ import { collection, getDocs, doc, getDoc } from 'firebase/firestore';
 import html2pdf from 'html2pdf.js';
 
 const BULAN_PANJANG = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+const BULAN_PENDEK = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
 
 export default function Evaluasi() {
   const today = new Date();
@@ -29,6 +30,9 @@ export default function Evaluasi() {
   const [dataTren, setDataTren] = useState([]);
   const [dataSOP, setDataSOP] = useState([]);
   const [dataStatus, setDataStatus] = useState([]);
+  const [jabaranPerHari, setJabaranPerHari] = useState([]);
+  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
+  const [currentYear, setCurrentYear] = useState(today.getFullYear());
 
   const parsePeriode = (per) => {
     const parts = per.split(' ');
@@ -40,13 +44,13 @@ export default function Evaluasi() {
   const fetchAllData = async () => {
     setLoading(true);
     const { month, year } = parsePeriode(periode);
+    setCurrentMonth(month);
+    setCurrentYear(year);
     try {
       const targetId = `targets_${periode.replace(' ', '_')}`;
       const targetRef = doc(db, 'config', targetId);
       const targetSnap = await getDoc(targetRef);
-      const currentTargets = targetSnap.exists()
-        ? targetSnap.data().values
-        : { reels: 8, feed: 8, story: 30, laporan: 30 };
+      const currentTargets = targetSnap.exists() ? targetSnap.data().values : { reels: 8, feed: 8, story: 30, laporan: 30 };
 
       const laporanSnap = await getDocs(collection(db, 'laporan'));
       const laporanData = [];
@@ -145,6 +149,25 @@ export default function Evaluasi() {
         { name: 'Dipublikasikan', value: dipublikasikan, color: '#10b981' },
         { name: 'Dalam Proses', value: dalamProses, color: '#f59e0b' },
       ]);
+
+      // ===== JABARAN PER HARI (SUMBER: COLLECTION CHECKLIST) =====
+      const jabaranArray = checklistData
+        .filter(c => c.jabaran && c.jabaran.trim())
+        .map(c => {
+          const [y, m, d] = c.tanggal.split('-');
+          return {
+            tanggal: c.tanggal,
+            hari: parseInt(d),
+            jabaran: c.jabaran,
+            poinTercapai: c.poinTercapai,
+            totalPoin: c.totalPoin,
+            persentase: c.persentase,
+            catatan: c.catatan || ''
+          };
+        })
+        .sort((a, b) => a.hari - b.hari);
+      setJabaranPerHari(jabaranArray);
+
     } catch (error) {
       console.error("Error fetching evaluasi data: ", error);
     } finally {
@@ -165,28 +188,17 @@ export default function Evaluasi() {
         margin: [10, 10, 10, 10],
         filename: `Evaluasi_${periode.replace(' ', '_')}.pdf`,
         image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: {
-          scale: 2, useCORS: true, logging: false,
-          backgroundColor: '#f8fafc', letterRendering: true
-        },
+        html2canvas: { scale: 2, useCORS: true, logging: false, backgroundColor: '#f8fafc', letterRendering: true },
         jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-        pagebreak: {
-          mode: ['avoid-all', 'css', 'legacy'],
-          avoid: ['.chart-container', '.stat-card', '.card-section']
-        }
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'], avoid: ['.chart-container', '.card-section', '.jabaran-card'] }
       };
-      const cards = element.querySelectorAll('.card-section');
-      cards.forEach(card => {
-        card.style.pageBreakInside = 'avoid';
-        card.style.breakInside = 'avoid';
-      });
+      const cards = element.querySelectorAll('.card-section, .jabaran-card');
+      cards.forEach(card => { card.style.pageBreakInside = 'avoid'; card.style.breakInside = 'avoid'; });
       await html2pdf().set(opt).from(element).save();
     } catch (error) {
       console.error("Gagal export PDF:", error);
-      alert("Gagal membuat PDF. Silakan coba lagi.");
-    } finally {
-      setExporting(false);
-    }
+      alert("Gagal membuat PDF.");
+    } finally { setExporting(false); }
   };
 
   const handleShareLink = () => {
@@ -194,11 +206,8 @@ export default function Evaluasi() {
     const timestamp = new Date().getTime();
     const link = `${window.location.origin}${basePath}#/kinerja?t=${timestamp}`;
     navigator.clipboard.writeText(link).then(() => {
-      alert(`✅ Link berhasil disalin!\n\n${link}\n\nKirim link ini ke WhatsApp Mudir.\n💡 Preview card akan muncul otomatis!`);
-    }).catch(err => {
-      console.error('Gagal menyalin link:', err);
-      alert('Gagal menyalin link. Silakan copy manual: ' + link);
-    });
+      alert(`✅ Link berhasil disalin!\n\n${link}\n\nKirim link ini ke WhatsApp Mudir.`);
+    }).catch(err => { alert('Gagal menyalin link: ' + link); });
   };
 
   return (
@@ -213,9 +222,7 @@ export default function Evaluasi() {
             <span className="text-[11px] font-bold tracking-widest uppercase opacity-90">Laporan Kinerja</span>
           </div>
           <h1 className="text-3xl font-extrabold mb-2 tracking-tight">Evaluasi Bulanan</h1>
-          <p className="text-emerald-100 text-sm leading-relaxed max-w-md">
-            Rekap lengkap kinerja divisi media. Data diambil langsung dari basis data aktual.
-          </p>
+          <p className="text-emerald-100 text-sm leading-relaxed max-w-md">Rekap lengkap kinerja + jabaran kegiatan harian divisi media.</p>
         </div>
       </div>
 
@@ -230,23 +237,22 @@ export default function Evaluasi() {
             <MonthPicker value={periode} onChange={setPeriode} bulanAdaData={[periode]} />
           </div>
           <div className="flex gap-2 flex-wrap">
-            <button onClick={handleCetak} className="flex-1 min-w-[110px] bg-emerald-600 text-white font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-emerald-700 transition-colors shadow-md shadow-emerald-600/20">
+            <button onClick={handleCetak} className="flex-1 min-w-[110px] bg-emerald-600 text-white font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-emerald-700 shadow-md">
               <Printer size={16} /> Cetak
             </button>
-            <button onClick={handleExportPDF} disabled={exporting} className="flex-1 min-w-[110px] bg-slate-100 text-slate-700 font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
-              <Download size={16} />
-              <span>{exporting ? 'Memproses...' : 'PDF'}</span>
+            <button onClick={handleExportPDF} disabled={exporting} className="flex-1 min-w-[110px] bg-slate-100 text-slate-700 font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-slate-200 disabled:opacity-50">
+              <Download size={16} /> <span>{exporting ? 'Memproses...' : 'PDF'}</span>
             </button>
-            <button onClick={handleShareLink} className="flex-1 min-w-[110px] bg-violet-600 text-white font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-violet-700 transition-colors shadow-md shadow-violet-600/20">
+            <button onClick={handleShareLink} className="flex-1 min-w-[110px] bg-violet-600 text-white font-bold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-violet-700 shadow-md">
               <Share2 size={16} /> Share Mudir
             </button>
           </div>
         </div>
       </div>
 
-      {/* RINGKASAN KINERJA */}
+      {/* RINGKASAN */}
       <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 print:border print:shadow-none">
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-4">
             <Award size={16} className="text-emerald-600" />
             <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Ringkasan Kinerja {periode}</h2>
@@ -276,7 +282,7 @@ export default function Evaluasi() {
 
       {/* PENCAPAIAN TARGET */}
       <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp size={16} className="text-emerald-600" />
             <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Monitoring</h3>
@@ -307,7 +313,7 @@ export default function Evaluasi() {
 
       {/* DISTRIBUSI PLATFORM */}
       <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-1">
             <BarChart3 size={16} className="text-emerald-600" />
             <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Analisis</h3>
@@ -316,16 +322,14 @@ export default function Evaluasi() {
           {loading ? (
             <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
           ) : dataPlatform.length === 0 ? (
-            <div className="text-center py-8"><p className="text-slate-500">Belum ada data platform untuk periode ini.</p></div>
+            <div className="text-center py-8"><p className="text-slate-500">Belum ada data platform.</p></div>
           ) : (
             <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="w-full sm:w-1/2">
                 <ResponsiveContainer width="100%" height={220}>
                   <PieChart>
                     <Pie data={dataPlatform} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                      {dataPlatform.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
+                      {dataPlatform.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
                     </Pie>
                     <Tooltip contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                   </PieChart>
@@ -345,9 +349,9 @@ export default function Evaluasi() {
         </div>
       </div>
 
-      {/* TREN PUBLIKASI HARIAN */}
+      {/* TREN PUBLIKASI */}
       <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-1">
             <TrendingUp size={16} className="text-emerald-600" />
             <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Tren</h3>
@@ -366,17 +370,65 @@ export default function Evaluasi() {
                   <Line type="monotone" dataKey="konten" stroke="#10b981" strokeWidth={2.5} dot={{ r: 3, fill: '#10b981' }} activeDot={{ r: 5 }} name="Konten" />
                 </LineChart>
               </ResponsiveContainer>
-              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-2"><span className="w-4 h-0.5 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Konten per Hari</span></div>
-              </div>
             </div>
           )}
         </div>
       </div>
 
-      {/* KEPATUHAN SOP HARIAN */}
+      {/* ===== JABARAN KEGIATAN HARIAN (SUMBER: CHECKLIST) ===== */}
+      <div className="px-4 mt-4 jabaran-card">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border-2 border-amber-100">
+          <div className="flex items-center gap-2 mb-1">
+            <MessageSquare size={16} className="text-amber-600" />
+            <h3 className="text-xs font-bold text-amber-700 tracking-wider uppercase">Detail Kegiatan</h3>
+          </div>
+          <h2 className="text-lg font-bold text-slate-800 mb-4">Jabaran Kegiatan Harian</h2>
+          {loading ? (
+            <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-amber-600 animate-spin" /></div>
+          ) : jabaranPerHari.length === 0 ? (
+            <div className="text-center py-8">
+              <div className="text-5xl mb-2">📝</div>
+              <p className="text-slate-500 font-medium">Belum ada jabaran kegiatan.</p>
+              <p className="text-xs text-slate-400 mt-1">Isi "Jabaran Kegiatan" di halaman Checklist Harian.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {jabaranPerHari.map((hari, idx) => (
+                <div key={idx} className="bg-gradient-to-br from-amber-50 to-orange-50 rounded-2xl p-4 border border-amber-100">
+                  <div className="flex items-center gap-3 mb-3">
+                    <div className="w-12 h-12 bg-white border-2 border-amber-200 rounded-xl flex flex-col items-center justify-center shadow-sm shrink-0">
+                      <span className="text-lg font-extrabold text-amber-700 leading-none">{hari.hari}</span>
+                      <span className="text-[9px] font-bold text-amber-600 uppercase">{BULAN_PENDEK[currentMonth]}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <span className="text-sm font-bold text-slate-800">{hari.hari} {BULAN_PANJANG[currentMonth]} {currentYear}</span>
+                        <span className={`px-2 py-0.5 rounded-md text-[9px] font-bold border ${
+                          hari.persentase >= 100 ? 'bg-emerald-100 text-emerald-700 border-emerald-200' :
+                          hari.persentase >= 70 ? 'bg-blue-100 text-blue-700 border-blue-200' :
+                          'bg-amber-100 text-amber-700 border-amber-200'
+                        }`}>
+                          {hari.poinTercapai}/{hari.totalPoin} poin • {hari.persentase}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="bg-white rounded-xl p-3 border border-amber-100">
+                    <p className="text-xs text-slate-700 leading-relaxed whitespace-pre-wrap">{hari.jabaran}</p>
+                  </div>
+                  {hari.catatan && (
+                    <p className="text-[10px] text-slate-500 mt-2 italic">📌 {hari.catatan}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* KEPATUHAN SOP */}
       <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-1">
             <CheckCircle2 size={16} className="text-emerald-600" />
             <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Kepatuhan</h3>
@@ -400,9 +452,6 @@ export default function Evaluasi() {
                 </div>
               </div>
               <p className="text-[10px] text-slate-400 text-center mt-2">👉 Geser ke samping untuk melihat semua hari</p>
-              <div className="flex items-center justify-center gap-6 mt-4 pt-4 border-t border-slate-100">
-                <div className="flex items-center gap-2"><span className="w-4 h-3 rounded bg-emerald-500"></span><span className="text-xs font-semibold text-slate-600">Poin Tercapai (max 11)</span></div>
-              </div>
             </div>
           )}
         </div>
@@ -410,7 +459,7 @@ export default function Evaluasi() {
 
       {/* STATUS PUBLIKASI */}
       <div className="px-4 mt-4 card-section">
-        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100 print:border print:shadow-none">
+        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-1">
             <FileText size={16} className="text-emerald-600" />
             <h3 className="text-xs font-bold text-slate-500 tracking-wider uppercase">Status</h3>
@@ -419,16 +468,14 @@ export default function Evaluasi() {
           {loading ? (
             <div className="flex items-center justify-center py-12"><Loader2 size={32} className="text-emerald-600 animate-spin" /></div>
           ) : dataStatus.every(s => s.value === 0) ? (
-            <div className="text-center py-8"><p className="text-slate-500">Belum ada data status untuk periode ini.</p></div>
+            <div className="text-center py-8"><p className="text-slate-500">Belum ada data status.</p></div>
           ) : (
             <div className="flex flex-col sm:flex-row items-center gap-6">
               <div className="w-full sm:w-1/2">
                 <ResponsiveContainer width="100%" height={220}>
                   <PieChart>
                     <Pie data={dataStatus} cx="50%" cy="50%" innerRadius={50} outerRadius={80} paddingAngle={3} dataKey="value">
-                      {dataStatus.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
+                      {dataStatus.map((entry, index) => (<Cell key={`cell-${index}`} fill={entry.color} />))}
                     </Pie>
                     <Tooltip formatter={(value, name) => [`${value} konten`, name]} contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)' }} />
                   </PieChart>
@@ -459,7 +506,7 @@ export default function Evaluasi() {
         </div>
       </div>
 
-      {/* FOOTER CETAK */}
+      {/* FOOTER */}
       <div className="px-4 mt-4 mb-8 print:hidden">
         <div className="bg-gradient-to-br from-emerald-600 to-teal-600 rounded-3xl p-6 text-white shadow-lg">
           <div className="flex items-center justify-between flex-wrap gap-4">
@@ -467,7 +514,7 @@ export default function Evaluasi() {
               <h3 className="text-lg font-bold mb-1">Siap Cetak Laporan?</h3>
               <p className="text-sm opacity-90">Evaluasi {periode} • DQH 'Amma Sukoharjo</p>
             </div>
-            <button onClick={handleCetak} className="bg-white text-emerald-700 font-bold px-6 py-3 rounded-2xl flex items-center gap-2 hover:bg-emerald-50 transition-colors shadow-md">
+            <button onClick={handleCetak} className="bg-white text-emerald-700 font-bold px-6 py-3 rounded-2xl flex items-center gap-2 hover:bg-emerald-50 shadow-md">
               <Printer size={16} /> Cetak Sekarang
             </button>
           </div>

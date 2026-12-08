@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import {
   CheckSquare, Info, RotateCcw, Save,
   Check, TrendingUp, Calendar, FileText, Loader2,
-  Edit3, Trash2, X, Settings, Plus, AlertCircle
+  Edit3, Trash2, X, Settings, Plus, AlertCircle, MessageSquare
 } from 'lucide-react';
 import DatePicker from '../components/ui/DatePicker';
 import { db, auth } from '../firebase';
@@ -12,7 +12,6 @@ import {
   getDoc, setDoc
 } from 'firebase/firestore';
 
-// Default 11 Poin SOP
 const DEFAULT_SOP_ITEMS = [
   { id: 1, text: 'Memeriksa agenda kegiatan pondok' },
   { id: 2, text: 'Memastikan jadwal dokumentasi' },
@@ -30,22 +29,22 @@ const DEFAULT_SOP_ITEMS = [
 export default function Checklist() {
   const today = new Date();
   const defaultDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-  
   const [tanggal, setTanggal] = useState(defaultDate);
   const [checked, setChecked] = useState([]);
   const [catatan, setCatatan] = useState('');
+  const [jabaran, setJabaran] = useState(''); // BARU: Jabaran Kegiatan
   const [saving, setSaving] = useState(false);
-  
+
   const [sopItems, setSopItems] = useState([]);
   const [loadingSOP, setLoadingSOP] = useState(true);
-  
+
   const [riwayat, setRiwayat] = useState([]);
   const [loadingRiwayat, setLoadingRiwayat] = useState(true);
-  
+
   const [editModal, setEditModal] = useState({ open: false, item: null });
-  const [editForm, setEditForm] = useState({ checkedItems: [], catatan: '' });
+  const [editForm, setEditForm] = useState({ checkedItems: [], catatan: '', jabaran: '' });
   const [actionLoading, setActionLoading] = useState(null);
-  
+
   const [sopModal, setSopModal] = useState(false);
   const [sopDraft, setSopDraft] = useState([]);
   const [newSopText, setNewSopText] = useState('');
@@ -56,7 +55,6 @@ export default function Checklist() {
   const poinTercapai = checked.length;
   const persentase = TOTAL_POIN > 0 ? Math.round((poinTercapai / TOTAL_POIN) * 100) : 0;
 
-  // ===== LOAD SOP DARI FIREBASE =====
   const loadSOPItems = async () => {
     setLoadingSOP(true);
     try {
@@ -101,9 +99,9 @@ export default function Checklist() {
   const handleReset = () => {
     setChecked([]);
     setCatatan('');
+    setJabaran('');
   };
 
-  // ===== RIWAYAT =====
   const fetchRiwayat = async () => {
     setLoadingRiwayat(true);
     try {
@@ -120,11 +118,20 @@ export default function Checklist() {
   };
   useEffect(() => { fetchRiwayat(); }, []);
 
-  // ===== SIMPAN CHECKLIST =====
+  // ===== SIMPAN CHECKLIST (dengan jabaran wajib) =====
   const handleSimpan = async () => {
-    if (poinTercapai === 0) { alert('⚠️ Centang minimal 1 poin SOP sebelum menyimpan!'); return; }
-    if (!auth.currentUser) { alert('⚠️ Sesi login habis. Silakan login ulang.'); return; }
-    
+    if (poinTercapai === 0) {
+      alert('⚠️ Centang minimal 1 poin SOP sebelum menyimpan!');
+      return;
+    }
+    if (!jabaran.trim()) {
+      alert('⚠️ Jabaran Kegiatan wajib diisi! Jelaskan apa yang dikerjakan hari ini.');
+      return;
+    }
+    if (!auth.currentUser) {
+      alert('⚠️ Sesi login habis. Silakan login ulang.');
+      return;
+    }
     setSaving(true);
     try {
       await addDoc(collection(db, 'checklist'), {
@@ -134,6 +141,7 @@ export default function Checklist() {
         totalPoin: TOTAL_POIN,
         persentase: persentase,
         catatan: catatan,
+        jabaran: jabaran.trim(), // BARU
         createdBy: auth.currentUser.uid,
         createdAt: serverTimestamp()
       });
@@ -148,19 +156,25 @@ export default function Checklist() {
     }
   };
 
-  // ===== HAPUS & EDIT RIWAYAT =====
   const handleDelete = async (id) => {
     if (!window.confirm('⚠️ Yakin ingin menghapus riwayat checklist ini?')) return;
     setActionLoading(id);
     try {
       await deleteDoc(doc(db, 'checklist', id));
       fetchRiwayat();
-    } catch (error) { alert('Gagal menghapus: ' + error.message); }
-    finally { setActionLoading(null); }
+    } catch (error) {
+      alert('Gagal menghapus: ' + error.message);
+    } finally {
+      setActionLoading(null);
+    }
   };
 
   const openEdit = (item) => {
-    setEditForm({ checkedItems: item.checkedItems || [], catatan: item.catatan || '' });
+    setEditForm({
+      checkedItems: item.checkedItems || [],
+      catatan: item.catatan || '',
+      jabaran: item.jabaran || ''
+    });
     setEditModal({ open: true, item });
   };
 
@@ -172,6 +186,10 @@ export default function Checklist() {
   };
 
   const handleSaveEdit = async () => {
+    if (!editForm.jabaran.trim()) {
+      alert('⚠️ Jabaran Kegiatan tidak boleh kosong!');
+      return;
+    }
     const newPoin = editForm.checkedItems.length;
     const newPct = TOTAL_POIN > 0 ? Math.round((newPoin / TOTAL_POIN) * 100) : 0;
     setActionLoading(editModal.item.id);
@@ -180,16 +198,19 @@ export default function Checklist() {
         checkedItems: editForm.checkedItems,
         poinTercapai: newPoin,
         persentase: newPct,
-        catatan: editForm.catatan
+        catatan: editForm.catatan,
+        jabaran: editForm.jabaran.trim()
       });
       setEditModal({ open: false, item: null });
       fetchRiwayat();
       alert('✅ Riwayat checklist berhasil diperbarui!');
-    } catch (error) { alert('Gagal memperbarui: ' + error.message); }
-    finally { setActionLoading(null); }
+    } catch (error) {
+      alert('Gagal memperbarui: ' + error.message);
+    } finally {
+      setActionLoading(null);
+    }
   };
 
-  // ===== FUNGSI KELOLA SOP =====
   const openSopManager = () => {
     setSopDraft(JSON.parse(JSON.stringify(sopItems)));
     setNewSopText('');
@@ -223,12 +244,15 @@ export default function Checklist() {
   };
 
   const resetToDefault = () => {
-    if (!window.confirm('Reset semua poin SOP ke default (11 poin awal)? Perubahan saat ini akan hilang.')) return;
+    if (!window.confirm('Reset semua poin SOP ke default (11 poin awal)?')) return;
     setSopDraft(JSON.parse(JSON.stringify(DEFAULT_SOP_ITEMS)));
   };
 
   const handleSaveSOP = async () => {
-    if (sopDraft.length === 0) { alert('⚠️ Minimal harus ada 1 poin SOP!'); return; }
+    if (sopDraft.length === 0) {
+      alert('⚠️ Minimal harus ada 1 poin SOP!');
+      return;
+    }
     const success = await saveSOPItems(sopDraft);
     if (success) {
       setSopModal(false);
@@ -247,21 +271,25 @@ export default function Checklist() {
 
   return (
     <div className="pb-32 bg-slate-50 min-h-screen">
-      {/* ===== HEADER ===== */}
+      {/* HEADER */}
       <div className="relative bg-gradient-to-br from-emerald-600 via-green-600 to-teal-600 text-white px-6 pt-8 pb-6 mx-4 mt-4 rounded-3xl shadow-xl overflow-hidden">
         <div className="absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -mr-16 -mt-16 blur-3xl"></div>
         <div className="absolute bottom-0 left-0 w-48 h-48 bg-black/10 rounded-full -ml-12 -mb-12 blur-2xl"></div>
         <div className="relative z-10">
           <div className="flex items-center gap-2 mb-4">
-            <div className="p-1.5 bg-white/20 rounded-lg backdrop-blur-sm"><CheckSquare size={16} className="text-yellow-300" /></div>
+            <div className="p-1.5 bg-white/20 rounded-lg backdrop-blur-sm">
+              <CheckSquare size={16} className="text-yellow-300" />
+            </div>
             <span className="text-[11px] font-bold tracking-widest uppercase opacity-90">SOP Media</span>
           </div>
           <h1 className="text-3xl font-extrabold mb-2 tracking-tight">Checklist Harian</h1>
-          <p className="text-emerald-100 text-sm leading-relaxed max-w-md">Centang setiap langkah SOP. Poin SOP bisa disesuaikan sesuai kebutuhan. 📋</p>
+          <p className="text-emerald-100 text-sm leading-relaxed max-w-md">
+            Centang SOP + tulis jabaran kegiatan hari ini. Wajib diisi setiap hari! 📋
+          </p>
         </div>
       </div>
 
-      {/* ===== PROGRESS CARD ===== */}
+      {/* PROGRESS */}
       <div className="px-4 mt-4">
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div className="flex items-center justify-between mb-3">
@@ -277,13 +305,13 @@ export default function Checklist() {
             <div className={`h-full rounded-full transition-all duration-500 ease-out ${getProgressColor(persentase)}`} style={{ width: `${persentase}%` }}></div>
           </div>
           <p className="text-xs text-slate-500 font-medium">
-            {TOTAL_POIN === 0 ? '⚠️ Belum ada poin SOP. Klik "Kelola Poin" untuk menambahkan.' :
+            {TOTAL_POIN === 0 ? '⚠️ Belum ada poin SOP.' :
              persentase === 100 ? '🎉 Sempurna! Semua SOP selesai.' : `${persentase}% selesai`}
           </p>
         </div>
       </div>
 
-      {/* ===== TANGGAL ===== */}
+      {/* TANGGAL */}
       <div className="px-4 mt-4">
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <label className="flex items-center gap-2 text-xs font-bold text-slate-500 tracking-wider uppercase mb-3">
@@ -293,7 +321,7 @@ export default function Checklist() {
         </div>
       </div>
 
-      {/* ===== LIST SOP ===== */}
+      {/* LIST SOP */}
       <div className="px-4 mt-4">
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div className="flex items-center justify-between mb-4">
@@ -301,12 +329,11 @@ export default function Checklist() {
               <h2 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Langkah SOP</h2>
               <span className="text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-lg uppercase">{TOTAL_POIN} Poin</span>
             </div>
-            <button onClick={openSopManager} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors" title="Kelola Poin SOP">
+            <button onClick={openSopManager} className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors">
               <Settings size={14} className="text-slate-600" />
               <span className="text-xs font-bold text-slate-700">Kelola Poin</span>
             </button>
           </div>
-          
           {loadingSOP ? (
             <div className="flex items-center justify-center py-8"><Loader2 size={28} className="text-emerald-600 animate-spin" /></div>
           ) : sopItems.length === 0 ? (
@@ -334,29 +361,68 @@ export default function Checklist() {
         </div>
       </div>
 
-      {/* ===== CATATAN ===== */}
+      {/* ===== JABARAN KEGIATAN HARIAN (BARU - WAJIB) ===== */}
       <div className="px-4 mt-4">
-        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
-          <label className="flex items-center gap-2 text-xs font-bold text-slate-500 tracking-wider uppercase mb-3">
-            <FileText size={14} /> Catatan Checklist <span className="text-slate-400 font-normal normal-case tracking-normal">(Opsional)</span>
-          </label>
-          <textarea value={catatan} onChange={(e) => setCatatan(e.target.value)} placeholder="Contoh: Arsip video mentah menyusul besok pagi..." className="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 h-20 resize-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all text-slate-700" />
+        <div className="bg-white rounded-3xl p-5 shadow-sm border-2 border-amber-200">
+          <div className="flex items-center justify-between mb-2">
+            <label className="flex items-center gap-2 text-xs font-bold text-amber-700 uppercase tracking-wider">
+              <MessageSquare size={14} /> Jabaran Kegiatan Hari Ini
+              <span className="text-[9px] bg-amber-500 text-white px-1.5 py-0.5 rounded font-bold">WAJIB</span>
+            </label>
+            <span className="text-[10px] text-slate-400 font-medium">{jabaran.length} karakter</span>
+          </div>
+          <textarea
+            value={jabaran}
+            onChange={(e) => setJabaran(e.target.value)}
+            placeholder="Jelaskan detail kegiatan hari ini, contoh:&#10;• Pagi: Dokumentasi kegiatan santri menghafal Al-Quran&#10;• Siang: Edit video Reels kegiatan pesantren kilat&#10;• Sore: Upload ke Instagram & TikTok&#10;• Malam: Membuat caption untuk konten besok..."
+            className="w-full bg-amber-50/50 border-2 border-amber-200 rounded-2xl px-4 py-3 h-36 resize-none focus:outline-none focus:border-amber-500 transition-all text-sm"
+          />
+          <p className="text-xs text-amber-600 mt-1.5">💡 Jabaran ini akan tampil di Evaluasi & Laporan Mudir sebagai detail kegiatan per hari.</p>
         </div>
       </div>
 
-      {/* ===== ACTION BUTTONS ===== */}
+      {/* CATATAN */}
+      <div className="px-4 mt-4">
+        <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+          <label className="flex items-center gap-2 text-xs font-bold text-slate-500 tracking-wider uppercase mb-3">
+            <FileText size={14} /> Catatan Tambahan <span className="text-slate-400 font-normal normal-case tracking-normal">(Opsional)</span>
+          </label>
+          <textarea
+            value={catatan}
+            onChange={(e) => setCatatan(e.target.value)}
+            placeholder="Contoh: Arsip video mentah menyusul besok pagi..."
+            className="w-full border-2 border-slate-200 rounded-2xl px-4 py-3 h-20 resize-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 outline-none transition-all text-slate-700"
+          />
+        </div>
+      </div>
+
+      {/* ACTION BUTTONS */}
       <div className="px-4 mt-4">
         <div className="flex gap-3">
           <button onClick={handleReset} className="flex-1 py-4 border-2 border-slate-200 rounded-2xl font-bold text-slate-700 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2 bg-white">
             <RotateCcw size={16} /> Reset
           </button>
-          <button onClick={handleSimpan} disabled={poinTercapai === 0 || saving || TOTAL_POIN === 0} className={`flex-[2] py-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-2 ${poinTercapai > 0 && !saving && TOTAL_POIN > 0 ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-600/30' : 'bg-slate-200 text-slate-400 cursor-not-allowed'}`}>
+          <button
+            onClick={handleSimpan}
+            disabled={poinTercapai === 0 || saving || TOTAL_POIN === 0 || !jabaran.trim()}
+            className={`flex-[2] py-4 rounded-2xl font-bold transition-all flex items-center justify-center gap-2 ${
+              poinTercapai > 0 && !saving && TOTAL_POIN > 0 && jabaran.trim()
+              ? 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-lg shadow-emerald-600/30'
+              : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+            }`}
+          >
             {saving ? <><Loader2 size={16} className="animate-spin" /> Menyimpan...</> : <><Save size={16} /> Simpan</>}
           </button>
         </div>
+        {(!jabaran.trim() || poinTercapai === 0) && TOTAL_POIN > 0 && (
+          <div className="bg-amber-50 text-amber-700 text-xs font-semibold p-3 rounded-xl flex items-center gap-2 border border-amber-100 mt-3">
+            <AlertCircle size={14} />
+            {poinTercapai === 0 ? 'Centang minimal 1 poin SOP' : 'Jabaran Kegiatan wajib diisi'}
+          </div>
+        )}
       </div>
 
-      {/* ===== RIWAYAT ===== */}
+      {/* RIWAYAT */}
       <div className="px-4 mt-4 mb-8">
         <div className="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
           <div className="flex items-center gap-2 mb-1">
@@ -365,9 +431,15 @@ export default function Checklist() {
           </div>
           <h2 className="text-base font-bold text-slate-800 mb-4">Checklist Bulan Ini</h2>
           {loadingRiwayat ? (
-            <div className="flex flex-col items-center justify-center py-10"><Loader2 size={32} className="text-emerald-600 animate-spin mb-3" /><p className="text-sm text-slate-500">Memuat riwayat...</p></div>
+            <div className="flex flex-col items-center justify-center py-10">
+              <Loader2 size={32} className="text-emerald-600 animate-spin mb-3" />
+              <p className="text-sm text-slate-500">Memuat riwayat...</p>
+            </div>
           ) : riwayat.length === 0 ? (
-            <div className="text-center py-8"><div className="text-6xl mb-3">📋</div><p className="text-slate-500 font-medium">Belum ada riwayat checklist.</p></div>
+            <div className="text-center py-8">
+              <div className="text-6xl mb-3">📋</div>
+              <p className="text-slate-500 font-medium">Belum ada riwayat checklist.</p>
+            </div>
           ) : (
             <div className="space-y-2.5">
               {riwayat.map((item) => {
@@ -380,16 +452,22 @@ export default function Checklist() {
                           <span className="text-sm font-extrabold text-slate-800 leading-none">{item.tanggal ? item.tanggal.split('-')[2] : '-'}</span>
                           <span className="text-[9px] font-bold text-slate-500 uppercase">{item.tanggal ? bulanPanjang[parseInt(item.tanggal.split('-')[1]) - 1] : '-'}</span>
                         </div>
-                        <div>
+                        <div className="flex-1 min-w-0">
                           <p className="text-sm font-bold text-slate-800">{item.poinTercapai} / {item.totalPoin || '?'} poin</p>
-                          <p className="text-[10px] text-slate-500">{item.catatan ? item.catatan.substring(0, 40) + (item.catatan.length > 40 ? '...' : '') : 'Tanpa catatan'}</p>
+                          {item.jabaran && (
+                            <p className="text-[10px] text-slate-600 italic line-clamp-2 mt-0.5">📋 {item.jabaran}</p>
+                          )}
                         </div>
                       </div>
-                      <div className="flex flex-col items-end gap-1.5">
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
                         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${pct === 100 ? 'bg-emerald-100 text-emerald-700' : pct >= 70 ? 'bg-blue-100 text-blue-700' : 'bg-amber-100 text-amber-700'}`}>{pct}%</span>
                         <div className="flex gap-1">
-                          <button onClick={() => openEdit(item)} className="p-1.5 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-100" title="Edit"><Edit3 size={14} className="text-blue-600" /></button>
-                          <button onClick={() => handleDelete(item.id)} disabled={actionLoading === item.id} className="p-1.5 bg-rose-50 rounded-lg hover:bg-rose-100 transition-colors border border-rose-100 disabled:opacity-50" title="Hapus">{actionLoading === item.id ? <Loader2 size={14} className="animate-spin text-rose-600" /> : <Trash2 size={14} className="text-rose-600" />}</button>
+                          <button onClick={() => openEdit(item)} className="p-1.5 bg-blue-50 rounded-lg hover:bg-blue-100 transition-colors border border-blue-100" title="Edit">
+                            <Edit3 size={14} className="text-blue-600" />
+                          </button>
+                          <button onClick={() => handleDelete(item.id)} disabled={actionLoading === item.id} className="p-1.5 bg-rose-50 rounded-lg hover:bg-rose-100 transition-colors border border-rose-100 disabled:opacity-50" title="Hapus">
+                            {actionLoading === item.id ? <Loader2 size={14} className="animate-spin text-rose-600" /> : <Trash2 size={14} className="text-rose-600" />}
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -404,115 +482,61 @@ export default function Checklist() {
         </div>
       </div>
 
-      {/* ===== MODAL KELOLA POIN SOP (DIPERBAIKI) ===== */}
+      {/* MODAL KELOLA SOP */}
       {sopModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
-            {/* Header Modal */}
             <div className="bg-gradient-to-br from-emerald-600 to-teal-600 text-white p-5 shrink-0">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-lg font-bold flex items-center gap-2">
-                  <Settings size={20} /> Kelola Poin SOP
-                </h3>
-                <button onClick={() => setSopModal(false)} className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-colors">
-                  <X size={18} />
-                </button>
+                <h3 className="text-lg font-bold flex items-center gap-2"><Settings size={20} /> Kelola Poin SOP</h3>
+                <button onClick={() => setSopModal(false)} className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30"><X size={18} /></button>
               </div>
-              <p className="text-xs opacity-90 leading-relaxed">Tambah, edit, atau hapus poin SOP. Perubahan akan disimpan permanen.</p>
+              <p className="text-xs opacity-90">Tambah, edit, atau hapus poin SOP.</p>
             </div>
-
-            {/* Body Modal */}
             <div className="p-5 space-y-4 overflow-y-auto flex-1">
-              {/* Tambah Poin Baru (FIX: TIDAK NABRAK) */}
               <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-100">
                 <label className="block text-[10px] font-bold text-emerald-700 uppercase tracking-wider mb-2">Tambah Poin Baru</label>
                 <div className="flex gap-2 items-center">
-                  <input
-                    type="text"
-                    value={newSopText}
-                    onChange={(e) => setNewSopText(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && addSopItem()}
-                    placeholder="Ketik poin SOP baru..."
-                    className="flex-1 min-w-0 bg-white border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500 transition-all"
-                  />
-                  <button
-                    onClick={addSopItem}
-                    disabled={newSopText.trim() === ''}
-                    className="px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shrink-0 flex items-center justify-center shadow-sm"
-                  >
-                    <Plus size={18} />
-                  </button>
+                  <input type="text" value={newSopText} onChange={(e) => setNewSopText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addSopItem()} placeholder="Ketik poin SOP baru..." className="flex-1 min-w-0 bg-white border-2 border-emerald-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:border-emerald-500" />
+                  <button onClick={addSopItem} disabled={newSopText.trim() === ''} className="px-3.5 py-2.5 bg-emerald-600 text-white rounded-xl hover:bg-emerald-700 disabled:opacity-50 shrink-0 flex items-center justify-center"><Plus size={18} /></button>
                 </div>
               </div>
-
-              {/* Daftar Poin */}
               <div>
                 <div className="flex items-center justify-between mb-3">
                   <label className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Daftar Poin ({sopDraft.length})</label>
-                  <button onClick={resetToDefault} className="text-[10px] font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-amber-50 transition-colors">
-                    <RotateCcw size={10} /> Reset Default
-                  </button>
+                  <button onClick={resetToDefault} className="text-[10px] font-bold text-amber-600 hover:text-amber-700 flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-amber-50"><RotateCcw size={10} /> Reset Default</button>
                 </div>
-
-                {sopDraft.length === 0 ? (
-                  <div className="text-center py-6 bg-slate-50 rounded-2xl border-2 border-dashed border-slate-200">
-                    <p className="text-sm text-slate-500">Belum ada poin. Tambahkan di atas.</p>
-                  </div>
-                ) : (
-                  <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                    {sopDraft.map((item, index) => (
-                      <div key={item.id} className="flex items-center gap-3 bg-slate-50 rounded-xl p-3 border border-slate-100">
-                        <span className="text-xs font-extrabold text-slate-400 w-6 shrink-0">{String(index + 1).padStart(2, '0')}</span>
+                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                  {sopDraft.map((item, index) => (
+                    <div key={item.id} className="flex items-center gap-3 bg-slate-50 rounded-xl p-3 border border-slate-100">
+                      <span className="text-xs font-extrabold text-slate-400 w-6 shrink-0">{String(index + 1).padStart(2, '0')}</span>
+                      {editingSopId === item.id ? (
+                        <input type="text" value={editingSopText} onChange={(e) => setEditingSopText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && saveEditSop(item.id)} className="flex-1 min-w-0 bg-white border-2 border-emerald-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-emerald-500" autoFocus />
+                      ) : (
+                        <span className="flex-1 text-sm text-slate-700 leading-snug">{item.text}</span>
+                      )}
+                      <div className="flex gap-1.5 shrink-0">
                         {editingSopId === item.id ? (
-                          <input
-                            type="text"
-                            value={editingSopText}
-                            onChange={(e) => setEditingSopText(e.target.value)}
-                            onKeyDown={(e) => e.key === 'Enter' && saveEditSop(item.id)}
-                            className="flex-1 min-w-0 bg-white border-2 border-emerald-300 rounded-lg px-2 py-1.5 text-sm focus:outline-none focus:border-emerald-500"
-                            autoFocus
-                          />
+                          <button onClick={() => saveEditSop(item.id)} className="p-2 bg-emerald-100 rounded-lg hover:bg-emerald-200"><Check size={14} className="text-emerald-700" /></button>
                         ) : (
-                          <span className="flex-1 text-sm text-slate-700 leading-snug">{item.text}</span>
+                          <button onClick={() => startEditSop(item)} className="p-2 bg-blue-100 rounded-lg hover:bg-blue-200"><Edit3 size={14} className="text-blue-700" /></button>
                         )}
-                        <div className="flex gap-1.5 shrink-0">
-                          {editingSopId === item.id ? (
-                            <button onClick={() => saveEditSop(item.id)} className="p-2 bg-emerald-100 rounded-lg hover:bg-emerald-200 transition-colors" title="Simpan">
-                              <Check size={14} className="text-emerald-700" />
-                            </button>
-                          ) : (
-                            <button onClick={() => startEditSop(item)} className="p-2 bg-blue-100 rounded-lg hover:bg-blue-200 transition-colors" title="Edit">
-                              <Edit3 size={14} className="text-blue-700" />
-                            </button>
-                          )}
-                          <button onClick={() => deleteSopItem(item.id)} className="p-2 bg-rose-100 rounded-lg hover:bg-rose-200 transition-colors" title="Hapus">
-                            <Trash2 size={14} className="text-rose-700" />
-                          </button>
-                        </div>
+                        <button onClick={() => deleteSopItem(item.id)} className="p-2 bg-rose-100 rounded-lg hover:bg-rose-200"><Trash2 size={14} className="text-rose-700" /></button>
                       </div>
-                    ))}
-                  </div>
-                )}
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-
-            {/* Footer Modal (FIX: TOMBOL SIMPAN SINGKAT & RAPI) */}
             <div className="p-4 pt-2 flex gap-2 shrink-0 bg-white border-t border-slate-100">
-              <button onClick={() => setSopModal(false)} className="flex-1 py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-700 hover:bg-slate-50 transition-colors text-sm">
-                Batal
-              </button>
-              <button
-                onClick={handleSaveSOP}
-                className="flex-[1.5] py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 transition-all text-sm"
-              >
-                <Save size={14} /> Simpan
-              </button>
+              <button onClick={() => setSopModal(false)} className="flex-1 py-3 border-2 border-slate-200 rounded-xl font-bold text-slate-700 hover:bg-slate-50 text-sm">Batal</button>
+              <button onClick={handleSaveSOP} className="flex-[1.5] py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 text-sm"><Save size={14} /> Simpan</button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ===== MODAL EDIT RIWAYAT ===== */}
+      {/* MODAL EDIT RIWAYAT */}
       {editModal.open && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40 backdrop-blur-sm">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
@@ -525,7 +549,11 @@ export default function Checklist() {
             </div>
             <div className="p-6 space-y-4 overflow-y-auto flex-1">
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Poin SOP</label>
+                <label className="block text-xs font-bold text-amber-700 uppercase tracking-wider mb-2">Jabaran Kegiatan <span className="text-amber-500">*</span></label>
+                <textarea value={editForm.jabaran} onChange={(e) => setEditForm({...editForm, jabaran: e.target.value})} placeholder="Detail kegiatan hari ini..." className="w-full bg-amber-50/50 border-2 border-amber-200 rounded-2xl px-4 py-3 h-24 resize-none focus:outline-none focus:border-amber-500 text-sm" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Poin SOP ({editForm.checkedItems.length}/{sopItems.length})</label>
                 <div className="space-y-1.5 max-h-60 overflow-y-auto">
                   {sopItems.map((item) => {
                     const isChecked = editForm.checkedItems.includes(item.id);
@@ -547,7 +575,7 @@ export default function Checklist() {
             </div>
             <div className="p-6 pt-2 flex gap-3 shrink-0 bg-white border-t border-slate-100">
               <button onClick={() => setEditModal({ open: false, item: null })} className="flex-1 py-3 border-2 border-slate-200 rounded-2xl font-bold text-slate-700 hover:bg-slate-50 text-sm">Batal</button>
-              <button onClick={handleSaveEdit} disabled={actionLoading === editModal.item.id} className="flex-[2] py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/30 disabled:opacity-70 text-sm">
+              <button onClick={handleSaveEdit} disabled={actionLoading === editModal.item.id} className="flex-[2] py-3 bg-emerald-600 text-white rounded-2xl font-bold hover:bg-emerald-700 flex items-center justify-center gap-2 disabled:opacity-70 text-sm">
                 {actionLoading === editModal.item.id ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Simpan
               </button>
             </div>
